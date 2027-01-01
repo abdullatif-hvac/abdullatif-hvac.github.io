@@ -1,0 +1,12 @@
+# Abdullatif Alburaym, HVAC design portfolio
+
+Static website, no build step. Open `index.html` to view it on your computer.
+
+| Page | Content |
+|---|---|
+| `index.html` | Profile, expertise, projects, experience, contact |
+| `office-hvac.html` | Office building in Jeddah: chilled water, DX split and VRF |
+| `ground-cooling.html` | Graduation project: ground-coupled air cooling |
+| `assets/drawings` | Nine A1 drawing sheets (PDF) |
+
+Portfolio project, not for construction. Drawings and text (c) Abdullatif Alburaym.
