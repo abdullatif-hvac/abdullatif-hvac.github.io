@@ -1,9 +1,21 @@
 document.documentElement.classList.add('js');
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
+const isAr = document.documentElement.lang === 'ar', T = (en, arText) => isAr ? arText : en;
+
+// light and dark theme, remembered on this device
+const root = document.documentElement, themeBtn = $('.theme'), sysDark = matchMedia('(prefers-color-scheme: dark)');
+const setTheme = t => { root.dataset.theme = t; themeBtn.setAttribute('aria-pressed', t === 'dark'); };
+const saved = () => { try { return localStorage.getItem('theme'); } catch { return null; } };
+setTheme(root.dataset.theme || 'light');
+themeBtn.addEventListener('click', () => { const t = root.dataset.theme === 'dark' ? 'light' : 'dark'; setTheme(t); try { localStorage.setItem('theme', t); } catch {} });
+sysDark.addEventListener('change', e => { if (!saved()) setTheme(e.matches ? 'dark' : 'light'); });
+// switching language keeps the reader at the same section
+$('.lang').addEventListener('click', e => { if (location.hash) e.currentTarget.hash = location.hash; });
+
 // phone menu
 const menu = $('.menu'), nav = $('#nav');
-const setMenu = o => { nav.classList.toggle('open', o); menu.setAttribute('aria-expanded', o); menu.textContent = o ? 'Close' : 'Menu'; };
+const setMenu = o => { nav.classList.toggle('open', o); menu.setAttribute('aria-expanded', o); menu.textContent = o ? T('Close', 'إغلاق') : T('Menu', 'القائمة'); };
 menu.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
 nav.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
 
@@ -16,7 +28,7 @@ const pick = (t, focus) => {
 tabs.forEach((t, i) => {
   t.addEventListener('click', () => pick(t));
   t.addEventListener('keydown', e => {
-    const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    const n = { ArrowRight: isAr ? i - 1 : i + 1, ArrowLeft: isAr ? i + 1 : i - 1, Home: 0, End: tabs.length - 1 }[e.key];
     if (n !== undefined) { e.preventDefault(); pick(tabs[(n + tabs.length) % tabs.length], true); }
   });
 });
@@ -27,17 +39,18 @@ const zooms = $$('.zoom');
 if (zooms.length && window.HTMLDialogElement) {
   const d = document.createElement('dialog');
   d.setAttribute('aria-labelledby', 'dt');
-  d.innerHTML = '<div class="bar"><b id="dt"></b><a>PDF</a><button type="button" class="z">Zoom in</button><button type="button" class="x">Close</button></div><div class="view"><img alt=""></div>';
+  d.innerHTML = '<div class="bar"><b id="dt"></b><a>PDF</a><button type="button" class="z"></button><button type="button" class="x">' + T('Close', 'إغلاق') + '</button></div><div class="view"><img alt=""></div>';
   document.body.append(d);
   const view = $('.view', d), img = $('img', d), z = $('.z', d);
   const big = (on, fx = .3, fy = .4) => {
-    view.classList.toggle('big', on); z.textContent = on ? 'Fit to screen' : 'Zoom in';
+    view.classList.toggle('big', on); z.textContent = on ? T('Fit to screen', 'ملء الشاشة') : T('Zoom in', 'تكبير');
     if (on) { view.scrollLeft = view.scrollWidth * fx - view.clientWidth / 2; view.scrollTop = view.scrollHeight * fy - view.clientHeight / 2; }
   };
   zooms.forEach(a => a.addEventListener('click', e => {
     if (e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.preventDefault();
-    img.src = a.href; img.alt = a.dataset.t; $('b', d).textContent = a.dataset.t; $('a', d).href = a.dataset.pdf;
+    img.src = a.href; img.alt = a.dataset.t; $('b', d).textContent = a.dataset.t; const pdf = $('a', d); pdf.hidden = !a.dataset.pdf; if (a.dataset.pdf) pdf.href = a.dataset.pdf;
+    const thumb = $('img', a); img.style.setProperty('--zw', a.dataset.pdf ? '2800px' : Math.max(thumb.getAttribute('width') * 1.25, innerWidth * .95) + 'px');
     big(false); d.showModal(); document.body.style.overflow = 'hidden';
   }));
   z.addEventListener('click', () => big(!view.classList.contains('big')));
@@ -54,7 +67,7 @@ if (links.length && window.IntersectionObserver) {
 }
 
 // wide tables and figures: keyboard scrolling and a hint, only where they really scroll
-const boxes = $$('.tw').map(b => { const h = document.createElement('p'); h.className = 'hint'; h.hidden = true; h.textContent = 'Scroll sideways to see the rest.'; b.after(h); return [b, h]; });
+const boxes = $$('.tw').map(b => { const h = document.createElement('p'); h.className = 'hint'; h.hidden = true; h.textContent = T('Scroll sideways to see the rest.', 'مرّر الجدول جانبيًا لرؤية الباقي.'); b.after(h); return [b, h]; });
 const fit = () => boxes.forEach(([b, h]) => { if (!b.clientWidth) return; const s = b.scrollWidth > b.clientWidth + 2; h.hidden = !s; if (s) b.tabIndex = 0; else b.removeAttribute('tabindex'); });
 if (window.ResizeObserver) { const ro = new ResizeObserver(fit); boxes.forEach(([b]) => ro.observe(b)); }
 addEventListener('load', fit); fit();
