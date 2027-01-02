@@ -10,8 +10,15 @@ const saved = () => { try { return localStorage.getItem('theme'); } catch { retu
 setTheme(root.dataset.theme || 'light');
 themeBtn.addEventListener('click', () => { const t = root.dataset.theme === 'dark' ? 'light' : 'dark'; setTheme(t); try { localStorage.setItem('theme', t); } catch {} });
 sysDark.addEventListener('change', e => { if (!saved()) setTheme(e.matches ? 'dark' : 'light'); });
+// same theme after Back and in other open tabs
+const sync = () => { const t = saved(); if (t) setTheme(t); };
+addEventListener('pageshow', e => { if (e.persisted) sync(); });
+addEventListener('storage', sync);
 // switching language keeps the reader at the same section
 $('.lang').addEventListener('click', e => { if (location.hash) e.currentTarget.hash = location.hash; });
+
+// a link to a section opens exactly there, smooth scrolling starts after that
+addEventListener('load', () => { const t = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); setTimeout(() => root.classList.add('ready'), 100); });
 
 // phone menu
 const menu = $('.menu'), nav = $('#nav');
