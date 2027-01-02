@@ -14,11 +14,22 @@ sysDark.addEventListener('change', e => { if (!saved()) setTheme(e.matches ? 'da
 const sync = () => { const t = saved(); if (t) setTheme(t); };
 addEventListener('pageshow', e => { if (e.persisted) sync(); });
 addEventListener('storage', sync);
-// switching language keeps the reader at the same section
-$('.lang').addEventListener('click', e => { if (location.hash) e.currentTarget.hash = location.hash; });
+// switching language keeps the reader at the place they are looking at, not at the last menu link
+const parts = () => $$('main > *, footer').filter(x => !x.matches('.toc')), line = () => innerHeight * .35;
+$('.lang').addEventListener('click', e => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const p = parts(), i = scrollY < 40 ? -1 : p.reduce((n, x, k) => x.getBoundingClientRect().top <= line() ? k : n, -1);
+  try { sessionStorage.setItem('place', JSON.stringify(i < 0 ? [-1, 0] : [i, (line() - p[i].getBoundingClientRect().top) / p[i].offsetHeight])); } catch {}
+});
+const place = (() => { try { const v = JSON.parse(sessionStorage.getItem('place')); sessionStorage.removeItem('place'); return v; } catch { return null; } })();
+const goPlace = () => { const x = parts()[place[0]]; scrollTo(0, x ? scrollY + x.getBoundingClientRect().top + place[1] * x.offsetHeight - line() : 0); };
 
 // a link to a section opens exactly there, smooth scrolling starts after that
-addEventListener('load', () => { const t = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); setTimeout(() => root.classList.add('ready'), 100); });
+addEventListener('load', () => {
+  const t = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+  if (place) goPlace(); else if (t) t.scrollIntoView();
+  setTimeout(() => root.classList.add('ready'), 100);
+});
 
 // phone menu
 const menu = $('.menu'), nav = $('#nav');
